@@ -1,5 +1,7 @@
 # PUM-GUARD
 
+**PUM TECHS owner and project contact:** [pumtechs@gmail.com](mailto:pumtechs@gmail.com). Use this address when creating the primary owner account in the connected Supabase project. Set the password directly in PUM-GUARD; do not commit or share it.
+
 PUM-GUARD is an owner-controlled recovery system for Android phones, Wear OS watches, and Windows, Linux, or macOS computers. Online devices use authenticated Supabase sessions for sightings and commands. Lost Android/Wear devices can advertise a short-lived random BLE token; opted-in authenticated peers relay their own location through a server-side function. The offline SMS format accepts a time-bounded, replay-protected HMAC `LOCK` command only.
 
 ## Repository
