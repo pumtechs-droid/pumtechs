@@ -7,6 +7,7 @@ type Device = { id: string; name: string; kind: 'PHONE'|'LAPTOP'|'WATCH'; status
 type Session = { access_token: string; refresh_token: string; email: string }
 type ProjectConfig = { url: string; key: string }
 const configStorageKey = "pum-guard-project-config"
+const primaryOwnerEmail = "pumtechs@gmail.com"
 const environmentUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL as string | undefined)?.replace(/\/$/, "")
 const environmentKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string | undefined
 function readProjectConfig(): ProjectConfig | null {
@@ -77,7 +78,7 @@ function ConfigurationGate({ onConfigured }: { onConfigured: (config: ProjectCon
   </section></main>
 }
 function AuthGate({ config, onSession }: { config: ProjectConfig; onSession: (session: Session) => void }) {
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState(primaryOwnerEmail)
   const [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
