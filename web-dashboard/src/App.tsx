@@ -8,6 +8,7 @@ type Session = { access_token: string; refresh_token: string; email: string }
 type ProjectConfig = { url: string; key: string }
 const configStorageKey = "pum-guard-project-config"
 const primaryOwnerEmail = "pumtechs@gmail.com"
+const primaryProjectUrl = "https://fobftebisnjjtjyjxrlm.supabase.co"
 const environmentUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL as string | undefined)?.replace(/\/$/, "")
 const environmentKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string | undefined
 function readProjectConfig(): ProjectConfig | null {
@@ -37,7 +38,7 @@ async function authRequest(config: ProjectConfig, email: string, password: strin
   return { access_token: data.access_token, refresh_token: data.refresh_token, email: data.user?.email ?? email }
 }
 function ConfigurationGate({ onConfigured }: { onConfigured: (config: ProjectConfig) => void }) {
-  const [url, setUrl] = useState("")
+  const [url, setUrl] = useState(primaryProjectUrl)
   const [key, setKey] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
