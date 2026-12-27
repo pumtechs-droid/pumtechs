@@ -1,0 +1,117 @@
+name: Build and publish PUM-GUARD releases
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    env:
+      PUM_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      PUM_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      PUM_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+      - name: Decode release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Configure the four ANDROID_KEYSTORE_* release secrets before tagging."; exit 1; }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pum-guard-release.keystore"
+          echo "PUM_RELEASE_STORE_FILE=$RUNNER_TEMP/pum-guard-release.keystore" >> "$GITHUB_ENV"
+      - name: Build signed Android release
+        run: gradle -p android-agent --no-daemon assembleRelease
+      - name: Verify Android APK signature
+        run: "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify android-agent/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pum-guard-android
+          path: android-agent/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  build-wear:
+    runs-on: ubuntu-latest
+    env:
+      PUM_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      PUM_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      PUM_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+      - name: Decode release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Configure the Android release signing secrets before tagging."; exit 1; }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pum-guard-release.keystore"
+          echo "PUM_RELEASE_STORE_FILE=$RUNNER_TEMP/pum-guard-release.keystore" >> "$GITHUB_ENV"
+      - name: Build signed Wear OS release
+        run: gradle -p watch-agent --no-daemon assembleRelease
+      - name: Verify Wear OS APK signature
+        run: "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify watch-agent/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pum-guard-wear
+          path: watch-agent/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  build-desktop:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+          - os: windows-latest
+          - os: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        working-directory: desktop-agent
+        run: python -m pip install -r requirements.txt
+      - name: Build desktop executable
+        working-directory: desktop-agent
+        run: python -m PyInstaller --onefile --name pum_guard_daemon pum_guard_daemon.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pum-guard-desktop-${{ matrix.os }}
+          path: desktop-agent/dist/*
+          if-no-files-found: error
+
+  publish-release:
+    needs: [build-android, build-wear, build-desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: pum-guard-*
+          path: release-assets
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release-assets/**/*
+          generate_release_notes: true
+
+
+
+
