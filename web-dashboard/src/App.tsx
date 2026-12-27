@@ -11,6 +11,7 @@ const primaryOwnerEmail = "pumtechs@gmail.com"
 const primaryProjectUrl = "https://fobftebisnjjtjyjxrlm.supabase.co"
 const environmentUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL as string | undefined)?.replace(/\/$/, "")
 const environmentKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string | undefined
+const environmentConfig = environmentUrl && environmentKey && !environmentUrl.includes("YOUR_PROJECT") ? { url: environmentUrl, key: environmentKey } : null
 function readProjectConfig(): ProjectConfig | null {
   if (environmentUrl && environmentKey && !environmentUrl.includes("YOUR_PROJECT")) return { url: environmentUrl, key: environmentKey }
   try {
@@ -143,9 +144,20 @@ async function beaconDigest(token:string) {
   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function App() {
-  const [session,setSession] = useState<Session|null>(()=>{ try { const raw=sessionStorage.getItem('pum-guard-session'); return raw?JSON.parse(raw):null } catch { return null } })
-  useEffect(()=>{ const listener=(event:Event)=>setSession((event as CustomEvent<Session>).detail); window.addEventListener("pum-guard-session",listener); return ()=>window.removeEventListener("pum-guard-session",listener) },[])
-  const [config,setConfig] = useState<ProjectConfig | null>(readProjectConfig)
+  const [session,setSession] = useState<Session|null>(null)
+  const [hydrated,setHydrated] = useState(false)
+  const [config,setConfig] = useState<ProjectConfig | null>(environmentConfig)
+  useEffect(()=>{
+    const listener=(event:Event)=>setSession((event as CustomEvent<Session>).detail)
+    window.addEventListener("pum-guard-session",listener)
+    try {
+      const raw=sessionStorage.getItem('pum-guard-session')
+      if(raw) setSession(JSON.parse(raw) as Session)
+    } catch {}
+    if(!environmentConfig) setConfig(readProjectConfig())
+    setHydrated(true)
+    return ()=>window.removeEventListener("pum-guard-session",listener)
+  },[])
   const [devices,setDevices] = useState<Device[]>([])
   const [selected,setSelected] = useState('')
   const [query,setQuery] = useState(''); const [notice,setNotice] = useState(''); const [mobileNav,setMobileNav] = useState(false); const [loading,setLoading] = useState(Boolean(config))
@@ -254,6 +266,7 @@ function App() {
       setSmsError("Clipboard access is unavailable. Select and copy the generated command.")
     }
   }  function addDevice(){setNotice('Install PUM-GUARD on the device and register it there using this owner account.');window.setTimeout(()=>setNotice(''),4500)}
+  if (!hydrated) return <div className="loading-screen">Starting PUM-GUARD...</div>
   if (!config) return <ConfigurationGate onConfigured={setConfig}/>
   if (!session) return <AuthGate config={config} onSession={setSession}/>
   if (loading) return <div className="loading-screen">Loading your protected devices...</div>
