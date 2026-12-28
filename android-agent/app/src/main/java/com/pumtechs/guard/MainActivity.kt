@@ -112,9 +112,9 @@ private fun GuardScreen(onRequestPermissions: () -> Unit, onRequestBackgroundLoc
     val context = androidx.compose.ui.platform.LocalContext.current
     val secureStore = remember { PumGuardSecureStore.from(context) }
     val scope = rememberCoroutineScope()
-    var apiUrl by remember { mutableStateOf(secureStore.apiUrl().orEmpty()) }
+    var apiUrl by remember { mutableStateOf(secureStore.apiUrl().orEmpty().ifBlank { "https://fobftebisnjjtjyjxrlm.supabase.co" }) }
     var apiKey by remember { mutableStateOf(secureStore.apiKey().orEmpty()) }
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("pumtechs@gmail.com") }
     var password by remember { mutableStateOf("") }
     var deviceName by remember { mutableStateOf(android.os.Build.MODEL.take(100)) }
     var deviceType by remember { mutableStateOf("PHONE") }
