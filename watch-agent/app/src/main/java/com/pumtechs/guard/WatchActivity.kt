@@ -102,9 +102,9 @@ private fun WatchScreen(onPermissions: () -> Unit, onAdmin: () -> Unit, onMesh: 
     val context = androidx.compose.ui.platform.LocalContext.current
     val store = remember { PumGuardSecureStore.from(context) }
     val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf(store.apiUrl().orEmpty()) }
+    var url by remember { mutableStateOf(store.apiUrl().orEmpty().ifBlank { "https://fobftebisnjjtjyjxrlm.supabase.co" }) }
     var key by remember { mutableStateOf(store.apiKey().orEmpty()) }
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("pumtechs@gmail.com") }
     var password by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(android.os.Build.MODEL.take(80)) }
     var id by remember { mutableStateOf(store.deviceId().orEmpty()) }
